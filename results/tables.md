@@ -2,13 +2,13 @@
 
 | Model | Params | CPU ms/frame | Accuracy | Precision (closed) | Recall (closed) | F1 (closed) | AUC |
 |---|---|---|---|---|---|---|---|
-| Baseline CNN (reference arch.) | 170,946 | 1.78 | 0.9674 | 0.9596 | 0.9733 | 0.9664 | 0.9950 |
-| EyeNet (no photometric aug.) | 210,834 | 5.65 | 0.9806 | 0.9731 | 0.9870 | 0.9800 | 0.9979 |
-| EyeNet + photometric aug. (ours) | 210,834 | 8.80 | 0.9672 | 0.9547 | 0.9784 | 0.9664 | 0.9949 |
+| Baseline (Kunalmandhan's CNN) | 170,946 | 0.40 | 0.9674 | 0.9596 | 0.9733 | 0.9664 | 0.9950 |
+| EyeNet (no photometric aug.) | 210,834 | 1.84 | 0.9806 | 0.9731 | 0.9870 | 0.9800 | 0.9979 |
+| EyeNet + photometric aug. (ours) | 210,834 | 1.83 | 0.9672 | 0.9547 | 0.9784 | 0.9664 | 0.9949 |
 
 ## Low-light robustness (test accuracy on synthetically darkened images)
 
-| Brightness level | Baseline CNN (reference arch.) raw / gamma / gamma+CLAHE | EyeNet (no photometric aug.) raw / gamma / gamma+CLAHE | EyeNet + photometric aug. (ours) raw / gamma / gamma+CLAHE |
+| Brightness level | Baseline (Kunalmandhan's CNN) raw / gamma / gamma+CLAHE | EyeNet (no photometric aug.) raw / gamma / gamma+CLAHE | EyeNet + photometric aug. (ours) raw / gamma / gamma+CLAHE |
 |---|---|---|---|
 | 88 | 0.967 / 0.947 / 0.913 | 0.981 / 0.980 / 0.975 | 0.967 / 0.965 / 0.952 |
 | 61 | 0.952 / 0.938 / 0.928 | 0.957 / 0.958 / 0.909 | 0.968 / 0.964 / 0.960 |

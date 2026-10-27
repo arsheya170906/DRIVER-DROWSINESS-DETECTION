@@ -55,7 +55,7 @@
   },
   "models": {
     "baseline": {
-      "label": "Baseline CNN (reference arch.)",
+      "label": "Baseline (Kunalmandhan's CNN)",
       "test": {
         "n": 22853,
         "accuracy": 0.9674003413118628,
@@ -235,7 +235,7 @@
         }
       ],
       "efficiency": {
-        "cpu_ms_per_frame": 1.7838022857904434,
+        "cpu_ms_per_frame": 0.40462187491357327,
         "params": 170946,
         "size_kb": 672.1455078125
       }
@@ -421,7 +421,7 @@
         }
       ],
       "efficiency": {
-        "cpu_ms_per_frame": 5.651099788956344,
+        "cpu_ms_per_frame": 1.839125626720488,
         "params": 210834,
         "size_kb": 843.5205078125
       }
@@ -607,7 +607,7 @@
         }
       ],
       "efficiency": {
-        "cpu_ms_per_frame": 8.798448126763105,
+        "cpu_ms_per_frame": 1.832344587892294,
         "params": 210834,
         "size_kb": 840.5205078125
       }

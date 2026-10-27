@@ -82,7 +82,7 @@ def fig_architecture():
 
 def fig_lowlight():
     fig, ax = plt.subplots(figsize=(3.45, 2.3))
-    for d, lab, col in ((BASE, "Baseline CNN", C_BASE), (NOPH, "EyeNet, normal training", C_NOPH),
+    for d, lab, col in ((BASE, "Baseline (Kunalmandhan's CNN)", C_BASE), (NOPH, "EyeNet, normal training", C_NOPH),
                         (OURS, "EyeNet + low-light training (ours)", C_OURS)):
         ll = d["lowlight"]
         ax.plot([r["mean_brightness"] for r in ll], [r["acc_raw"] * 100 for r in ll], "o-", ms=3, lw=1.3, color=col, label=lab)
@@ -376,7 +376,7 @@ story = [
     P("A. How well does the network read eyes?", "sub"),
     table("III", "Results on six unseen test people",
           ["Model", "Params", "Acc. (%)", "Recall (%)", "F1 (%)", "AUC"],
-          [["Baseline CNN", f"{BASE['efficiency']['params'] / 1000:.0f}K", pct(t[0]["accuracy"]), pct(t[0]["recall_closed"]), pct(t[0]["f1_closed"]), f"{t[0]['auc']:.3f}"],
+          [["Baseline (Kunalmandhan's CNN)", f"{BASE['efficiency']['params'] / 1000:.0f}K", pct(t[0]["accuracy"]), pct(t[0]["recall_closed"]), pct(t[0]["f1_closed"]), f"{t[0]['auc']:.3f}"],
            ["EyeNet, normal training", f"{NOPH['efficiency']['params'] / 1000:.0f}K", pct(t[1]["accuracy"]), pct(t[1]["recall_closed"]), pct(t[1]["f1_closed"]), f"{t[1]['auc']:.3f}"],
            ["EyeNet + low-light training", f"{OURS['efficiency']['params'] / 1000:.0f}K", pct(t[2]["accuracy"]), pct(t[2]["recall_closed"]), pct(t[2]["f1_closed"]), f"{t[2]['auc']:.3f}"]],
           [88, 30, 32, 36, 30, 32], bold_row=2),

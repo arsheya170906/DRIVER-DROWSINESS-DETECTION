@@ -80,7 +80,7 @@ folder; all images are grayscale, 65–150 px.
 
 | Model | Description | Params |
 |---|---|---|
-| Baseline CNN | the reference repo's architecture (3 × conv+pool, dense 64, dropout 0.5) re-implemented in PyTorch, grayscale 64×64 | 170,946 |
+| Baseline (Kunalmandhan's CNN) | the architecture of [Kunalmandhan/Driver-Drowsiness-Detection](https://github.com/Kunalmandhan/Driver-Drowsiness-Detection) (3 × conv+pool, dense 64, dropout 0.5) re-implemented in PyTorch, grayscale 64×64 | 170,946 |
 | EyeNet | 4 double-conv blocks with BatchNorm, global average pooling, per-image standardisation, dropout 0.3 | 210,834 |
 
 Training: AdamW, one-cycle learning rate (max 3e-3), batch 256, 15 epochs, label smoothing 0.05, best validation loss
@@ -100,7 +100,7 @@ a closed eye is the costly error.
 
 | Model | Accuracy | Precision (closed) | Recall (closed) | F1 (closed) | AUC | CPU ms / frame (2 eyes) |
 |---|---|---|---|---|---|---|
-| Baseline CNN (reference arch.) | 0.9674 | 0.9596 | 0.9733 | 0.9664 | 0.9950 | 1.8 |
+| Baseline (Kunalmandhan's CNN) | 0.9674 | 0.9596 | 0.9733 | 0.9664 | 0.9950 | 1.8 |
 | EyeNet, geometric aug. only | **0.9806** | 0.9731 | 0.9870 | 0.9800 | 0.9979 | 5.7 |
 | EyeNet + photometric aug. (ours) | 0.9672 | 0.9547 | 0.9784 | 0.9664 | 0.9949 | 8.8 |
 

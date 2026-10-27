@@ -39,7 +39,7 @@ pip install -r requirements.txt
 # 1. train (≈8 min each on an Apple M-series GPU; builds data/processed/ cache on first run)
 python scripts/train.py --arch eyenet   --name eyenet
 python scripts/train.py --arch eyenet   --name eyenet_nophoto --no-photometric   # ablation
-python scripts/train.py --arch baseline --name baseline --no-photometric         # reference architecture
+python scripts/train.py --arch baseline --name baseline --no-photometric         # Kunalmandhan's reference CNN (credited as the baseline)
 
 # 2. evaluate on held-out subjects -> results/metrics.json, tables.md, figures/
 python scripts/evaluate.py

@@ -17,7 +17,7 @@ import numpy as np  # noqa: E402
 from drowsy import config, data, evaluate as E  # noqa: E402
 
 MODELS = {   # checkpoint name -> label used in the report
-    "baseline": "Baseline CNN (reference arch.)",
+    "baseline": "Baseline (Kunalmandhan's CNN)",
     "eyenet_nophoto": "EyeNet (no photometric aug.)",
     "eyenet": "EyeNet + photometric aug. (ours)",
 }
