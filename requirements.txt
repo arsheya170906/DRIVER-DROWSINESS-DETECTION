@@ -1,0 +1,12 @@
+torch>=2.2
+numpy<2
+opencv-python>=4.9
+mediapipe==0.10.21
+streamlit>=1.50
+scikit-learn>=1.4
+pandas>=2.1
+matplotlib>=3.8
+pillow>=10.0
+pytest>=8.0
+starlette<1.0   # Streamlit 1.60 + starlette 1.x breaks /media (images show as broken)
+reportlab>=4.0   # only for scripts/make_paper.py

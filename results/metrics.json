@@ -1,0 +1,616 @@
+{
+  "splits": {
+    "test": {
+      "n": 22853,
+      "subjects": [
+        5,
+        14,
+        18,
+        26,
+        30,
+        36
+      ]
+    },
+    "val": {
+      "n": 6715,
+      "subjects": [
+        7,
+        9,
+        16,
+        17,
+        25,
+        27
+      ]
+    },
+    "train": {
+      "n": 55330,
+      "subjects": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        8,
+        10,
+        11,
+        12,
+        13,
+        15,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        28,
+        29,
+        31,
+        32,
+        33,
+        34,
+        35,
+        37
+      ]
+    }
+  },
+  "models": {
+    "baseline": {
+      "label": "Baseline CNN (reference arch.)",
+      "test": {
+        "n": 22853,
+        "accuracy": 0.9674003413118628,
+        "precision_closed": 0.9595805699946227,
+        "recall_closed": 0.973275156803927,
+        "f1_closed": 0.9663793492486124,
+        "auc": 0.995036141438742,
+        "confusion": [
+          [
+            11401,
+            451
+          ],
+          [
+            294,
+            10707
+          ]
+        ]
+      },
+      "per_condition": [
+        {
+          "group": "glasses",
+          "condition": "no glasses",
+          "n": 16568,
+          "accuracy": 0.9815910188314824,
+          "f1_closed": 0.9781126659490491,
+          "auc": 0.9980161612967962
+        },
+        {
+          "group": "glasses",
+          "condition": "glasses",
+          "n": 6285,
+          "accuracy": 0.9299920445505171,
+          "f1_closed": 0.9464980544747081,
+          "auc": 0.97958753599159
+        },
+        {
+          "group": "reflections",
+          "condition": "no reflections",
+          "n": 18278,
+          "accuracy": 0.9715504978662873,
+          "f1_closed": 0.9733661135013317,
+          "auc": 0.9957910240507122
+        },
+        {
+          "group": "reflections",
+          "condition": "low reflections",
+          "n": 1540,
+          "accuracy": 0.9876623376623377,
+          "f1_closed": 0.9511568123393316,
+          "auc": 0.9985523734649677
+        },
+        {
+          "group": "reflections",
+          "condition": "high reflections",
+          "n": 3035,
+          "accuracy": 0.9321252059308073,
+          "f1_closed": 0.9082813891362422,
+          "auc": 0.9853850003574749
+        },
+        {
+          "group": "lighting",
+          "condition": "bad lighting",
+          "n": 14560,
+          "accuracy": 0.9650412087912088,
+          "f1_closed": 0.966050823717735,
+          "auc": 0.9941117283408099
+        },
+        {
+          "group": "lighting",
+          "condition": "good lighting",
+          "n": 8293,
+          "accuracy": 0.9715422645604727,
+          "f1_closed": 0.9670667038794306,
+          "auc": 0.9964202445839085
+        },
+        {
+          "group": "sensor",
+          "condition": "RealSense SR300",
+          "n": 20118,
+          "accuracy": 0.9633164330450343,
+          "f1_closed": 0.9656328583403185,
+          "auc": 0.9938915413511165
+        },
+        {
+          "group": "sensor",
+          "condition": "IDS Imaging",
+          "n": 1614,
+          "accuracy": 0.9975216852540273,
+          "f1_closed": 0.9512195121951219,
+          "auc": 0.999851968084319
+        },
+        {
+          "group": "sensor",
+          "condition": "Aptina",
+          "n": 1121,
+          "accuracy": 0.9973238180196253,
+          "f1_closed": 0.9950248756218906,
+          "auc": 0.9999514833951921
+        },
+        {
+          "group": "gender",
+          "condition": "male",
+          "n": 16660,
+          "accuracy": 0.9671068427370948,
+          "f1_closed": 0.9694945446448452,
+          "auc": 0.9958504900390288
+        },
+        {
+          "group": "gender",
+          "condition": "female",
+          "n": 6193,
+          "accuracy": 0.9681898918133376,
+          "f1_closed": 0.9530393325387366,
+          "auc": 0.9939323271356625
+        }
+      ],
+      "lowlight": [
+        {
+          "level": 0.0,
+          "mean_brightness": 88.29116987811707,
+          "acc_raw": 0.9674003413118628,
+          "acc_gamma": 0.9469216295453551,
+          "acc_enhanced": 0.9127466853367173,
+          "recall_closed_raw": 0.973275156803927,
+          "recall_closed_gamma": 0.953822379783656,
+          "recall_closed_enhanced": 0.857649304608672
+        },
+        {
+          "level": 0.2,
+          "mean_brightness": 61.11962874600367,
+          "acc_raw": 0.9523913709359821,
+          "acc_gamma": 0.938476348838227,
+          "acc_enhanced": 0.9284995405417232,
+          "recall_closed_raw": 0.9680029088264703,
+          "recall_closed_gamma": 0.9597309335514953,
+          "recall_closed_enhanced": 0.8973729660939914
+        },
+        {
+          "level": 0.4,
+          "mean_brightness": 40.52710879683124,
+          "acc_raw": 0.7129042138887673,
+          "acc_gamma": 0.9210606922504704,
+          "acc_enhanced": 0.8872795694219577,
+          "recall_closed_raw": 0.4749568221070812,
+          "recall_closed_gamma": 0.9350059085537679,
+          "recall_closed_enhanced": 0.8301063539678211
+        },
+        {
+          "level": 0.6,
+          "mean_brightness": 24.723784469626526,
+          "acc_raw": 0.5341968231742004,
+          "acc_gamma": 0.8705202818010764,
+          "acc_enhanced": 0.8114908327134293,
+          "recall_closed_raw": 0.03281519861830743,
+          "recall_closed_gamma": 0.8190164530497227,
+          "recall_closed_enhanced": 0.6794836833015181
+        },
+        {
+          "level": 0.8,
+          "mean_brightness": 12.853512729882976,
+          "acc_raw": 0.5186189996936945,
+          "acc_gamma": 0.7005644773115127,
+          "acc_enhanced": 0.6351026123484882,
+          "recall_closed_raw": 0.0,
+          "recall_closed_gamma": 0.5231342605217707,
+          "recall_closed_enhanced": 0.2729751840741751
+        },
+        {
+          "level": 0.9,
+          "mean_brightness": 8.442135937004304,
+          "acc_raw": 0.5186189996936945,
+          "acc_gamma": 0.5450050321620794,
+          "acc_enhanced": 0.5331028748960749,
+          "recall_closed_raw": 0.0,
+          "recall_closed_gamma": 0.07517498409235523,
+          "recall_closed_enhanced": 0.037542041632578856
+        }
+      ],
+      "efficiency": {
+        "cpu_ms_per_frame": 1.7838022857904434,
+        "params": 170946,
+        "size_kb": 672.1455078125
+      }
+    },
+    "eyenet_nophoto": {
+      "label": "EyeNet (no photometric aug.)",
+      "test": {
+        "n": 22853,
+        "accuracy": 0.9806152365116177,
+        "precision_closed": 0.9731134611937623,
+        "recall_closed": 0.9870011817107536,
+        "f1_closed": 0.9800081231102487,
+        "auc": 0.9978903369107396,
+        "confusion": [
+          [
+            11552,
+            300
+          ],
+          [
+            143,
+            10858
+          ]
+        ]
+      },
+      "per_condition": [
+        {
+          "group": "glasses",
+          "condition": "no glasses",
+          "n": 16568,
+          "accuracy": 0.9884717527764365,
+          "f1_closed": 0.9862282788953782,
+          "auc": 0.9987058981191086
+        },
+        {
+          "group": "glasses",
+          "condition": "glasses",
+          "n": 6285,
+          "accuracy": 0.9599045346062053,
+          "f1_closed": 0.9696019300361882,
+          "auc": 0.9945062587387614
+        },
+        {
+          "group": "reflections",
+          "condition": "no reflections",
+          "n": 18278,
+          "accuracy": 0.98522814312288,
+          "f1_closed": 0.9861581051984005,
+          "auc": 0.998078553850774
+        },
+        {
+          "group": "reflections",
+          "condition": "low reflections",
+          "n": 1540,
+          "accuracy": 0.9961038961038962,
+          "f1_closed": 0.9849246231155779,
+          "auc": 0.9999130668138231
+        },
+        {
+          "group": "reflections",
+          "condition": "high reflections",
+          "n": 3035,
+          "accuracy": 0.9449752883031302,
+          "f1_closed": 0.9259423503325942,
+          "auc": 0.9937079669216653
+        },
+        {
+          "group": "lighting",
+          "condition": "bad lighting",
+          "n": 14560,
+          "accuracy": 0.9757554945054945,
+          "f1_closed": 0.9765214499501164,
+          "auc": 0.9973568467042442
+        },
+        {
+          "group": "lighting",
+          "condition": "good lighting",
+          "n": 8293,
+          "accuracy": 0.9891474737730617,
+          "f1_closed": 0.9873666479505896,
+          "auc": 0.9988505481317034
+        },
+        {
+          "group": "sensor",
+          "condition": "RealSense SR300",
+          "n": 20118,
+          "accuracy": 0.9780793319415448,
+          "f1_closed": 0.9794606678776023,
+          "auc": 0.997336489152437
+        },
+        {
+          "group": "sensor",
+          "condition": "IDS Imaging",
+          "n": 1614,
+          "accuracy": 0.9987608426270136,
+          "f1_closed": 0.9761904761904762,
+          "auc": 1.0
+        },
+        {
+          "group": "sensor",
+          "condition": "Aptina",
+          "n": 1121,
+          "accuracy": 1.0,
+          "f1_closed": 1.0,
+          "auc": 1.0
+        },
+        {
+          "group": "gender",
+          "condition": "male",
+          "n": 16660,
+          "accuracy": 0.981452581032413,
+          "f1_closed": 0.9827268153613953,
+          "auc": 0.9981891670476853
+        },
+        {
+          "group": "gender",
+          "condition": "female",
+          "n": 6193,
+          "accuracy": 0.9783626675278541,
+          "f1_closed": 0.9686182669789227,
+          "auc": 0.9959577572120356
+        }
+      ],
+      "lowlight": [
+        {
+          "level": 0.0,
+          "mean_brightness": 88.29116987811707,
+          "acc_raw": 0.9806152365116177,
+          "acc_gamma": 0.9803964468559927,
+          "acc_enhanced": 0.9751892530521157,
+          "recall_closed_raw": 0.9870011817107536,
+          "recall_closed_gamma": 0.9870011817107536,
+          "recall_closed_enhanced": 0.9879101899827288
+        },
+        {
+          "level": 0.2,
+          "mean_brightness": 61.11962874600367,
+          "acc_raw": 0.9572485012908589,
+          "acc_gamma": 0.9583862075001094,
+          "acc_enhanced": 0.909464840502341,
+          "recall_closed_raw": 0.995000454504136,
+          "recall_closed_gamma": 0.9945459503681483,
+          "recall_closed_enhanced": 0.9970002727024816
+        },
+        {
+          "level": 0.4,
+          "mean_brightness": 40.52710879683124,
+          "acc_raw": 0.7037150483525139,
+          "acc_gamma": 0.7193803876952698,
+          "acc_enhanced": 0.6351901282107382,
+          "recall_closed_raw": 0.9998181983456049,
+          "recall_closed_gamma": 0.9996363966912098,
+          "recall_closed_enhanced": 0.9999090991728025
+        },
+        {
+          "level": 0.6,
+          "mean_brightness": 24.723784469626526,
+          "acc_raw": 0.5488994880322058,
+          "acc_gamma": 0.5501684680348313,
+          "acc_enhanced": 0.5302148514418238,
+          "recall_closed_raw": 1.0,
+          "recall_closed_gamma": 1.0,
+          "recall_closed_enhanced": 1.0
+        },
+        {
+          "level": 0.8,
+          "mean_brightness": 12.853512729882976,
+          "acc_raw": 0.48142475823743053,
+          "acc_gamma": 0.4816873058241806,
+          "acc_enhanced": 0.48151227409968056,
+          "recall_closed_raw": 1.0,
+          "recall_closed_gamma": 1.0,
+          "recall_closed_enhanced": 1.0
+        },
+        {
+          "level": 0.9,
+          "mean_brightness": 8.442135937004304,
+          "acc_raw": 0.48138100030630554,
+          "acc_gamma": 0.48138100030630554,
+          "acc_enhanced": 0.48138100030630554,
+          "recall_closed_raw": 1.0,
+          "recall_closed_gamma": 1.0,
+          "recall_closed_enhanced": 1.0
+        }
+      ],
+      "efficiency": {
+        "cpu_ms_per_frame": 5.651099788956344,
+        "params": 210834,
+        "size_kb": 843.5205078125
+      }
+    },
+    "eyenet": {
+      "label": "EyeNet + photometric aug. (ours)",
+      "test": {
+        "n": 22853,
+        "accuracy": 0.9672253095873627,
+        "precision_closed": 0.9546744722370055,
+        "recall_closed": 0.9783656031269885,
+        "f1_closed": 0.966374859708193,
+        "auc": 0.994916494720527,
+        "confusion": [
+          [
+            11341,
+            511
+          ],
+          [
+            238,
+            10763
+          ]
+        ]
+      },
+      "per_condition": [
+        {
+          "group": "glasses",
+          "condition": "no glasses",
+          "n": 16568,
+          "accuracy": 0.9845485272815065,
+          "f1_closed": 0.9815880322209436,
+          "auc": 0.9985117843331502
+        },
+        {
+          "group": "glasses",
+          "condition": "glasses",
+          "n": 6285,
+          "accuracy": 0.9215592680986475,
+          "f1_closed": 0.941106199976108,
+          "auc": 0.9714077347118252
+        },
+        {
+          "group": "reflections",
+          "condition": "no reflections",
+          "n": 18278,
+          "accuracy": 0.9784987416566364,
+          "f1_closed": 0.9798843220555868,
+          "auc": 0.9968967544418877
+        },
+        {
+          "group": "reflections",
+          "condition": "low reflections",
+          "n": 1540,
+          "accuracy": 0.977922077922078,
+          "f1_closed": 0.9178743961352657,
+          "auc": 0.9983822867963609
+        },
+        {
+          "group": "reflections",
+          "condition": "high reflections",
+          "n": 3035,
+          "accuracy": 0.8939044481054366,
+          "f1_closed": 0.8614457831325302,
+          "auc": 0.9739238816996735
+        },
+        {
+          "group": "lighting",
+          "condition": "bad lighting",
+          "n": 14560,
+          "accuracy": 0.9588598901098901,
+          "f1_closed": 0.9603652484615893,
+          "auc": 0.9916624534774819
+        },
+        {
+          "group": "lighting",
+          "condition": "good lighting",
+          "n": 8293,
+          "accuracy": 0.981912456288436,
+          "f1_closed": 0.979056129572745,
+          "auc": 0.9985528824944143
+        },
+        {
+          "group": "sensor",
+          "condition": "RealSense SR300",
+          "n": 20118,
+          "accuracy": 0.9630678993935778,
+          "f1_closed": 0.9655811367952934,
+          "auc": 0.9935389376377011
+        },
+        {
+          "group": "sensor",
+          "condition": "IDS Imaging",
+          "n": 1614,
+          "accuracy": 0.9975216852540273,
+          "f1_closed": 0.9512195121951219,
+          "auc": 1.0
+        },
+        {
+          "group": "sensor",
+          "condition": "Aptina",
+          "n": 1121,
+          "accuracy": 0.9982158786797503,
+          "f1_closed": 0.9966996699669967,
+          "auc": 1.0
+        },
+        {
+          "group": "gender",
+          "condition": "male",
+          "n": 16660,
+          "accuracy": 0.9677671068427371,
+          "f1_closed": 0.9703200132647986,
+          "auc": 0.9964276257986462
+        },
+        {
+          "group": "gender",
+          "condition": "female",
+          "n": 6193,
+          "accuracy": 0.9657678023575004,
+          "f1_closed": 0.9493065518890483,
+          "auc": 0.9909291755091698
+        }
+      ],
+      "lowlight": [
+        {
+          "level": 0.0,
+          "mean_brightness": 88.29116987811707,
+          "acc_raw": 0.9672253095873627,
+          "acc_gamma": 0.9650811709622369,
+          "acc_enhanced": 0.9523476130048572,
+          "recall_closed_raw": 0.9783656031269885,
+          "recall_closed_gamma": 0.9740023634215071,
+          "recall_closed_enhanced": 0.9659121898009272
+        },
+        {
+          "level": 0.2,
+          "mean_brightness": 61.11962874600367,
+          "acc_raw": 0.9682317420032381,
+          "acc_gamma": 0.9640747385463615,
+          "acc_enhanced": 0.96013652474511,
+          "recall_closed_raw": 0.9791837105717662,
+          "recall_closed_gamma": 0.9718207435687665,
+          "recall_closed_enhanced": 0.9710026361239887
+        },
+        {
+          "level": 0.4,
+          "mean_brightness": 40.52710879683124,
+          "acc_raw": 0.9664376668271124,
+          "acc_gamma": 0.9609679254364853,
+          "acc_enhanced": 0.9617555681967357,
+          "recall_closed_raw": 0.9770020907190256,
+          "recall_closed_gamma": 0.9680029088264703,
+          "recall_closed_enhanced": 0.9687301154440505
+        },
+        {
+          "level": 0.6,
+          "mean_brightness": 24.723784469626526,
+          "acc_raw": 0.9629807902682361,
+          "acc_gamma": 0.946484050234105,
+          "acc_enhanced": 0.9534415612829825,
+          "recall_closed_raw": 0.9722752477047542,
+          "recall_closed_gamma": 0.9487319334605945,
+          "recall_closed_enhanced": 0.956913007908372
+        },
+        {
+          "level": 0.8,
+          "mean_brightness": 12.853512729882976,
+          "acc_raw": 0.9369448212488514,
+          "acc_gamma": 0.9183039425895944,
+          "acc_enhanced": 0.9286308143350982,
+          "recall_closed_raw": 0.9280065448595582,
+          "recall_closed_gamma": 0.9269157349331879,
+          "recall_closed_enhanced": 0.9268248341059904
+        },
+        {
+          "level": 0.9,
+          "mean_brightness": 8.442135937004304,
+          "acc_raw": 0.8861856211438324,
+          "acc_gamma": 0.8829475342405811,
+          "acc_enhanced": 0.8882422439067081,
+          "recall_closed_raw": 0.8360149077356603,
+          "recall_closed_gamma": 0.8644668666484865,
+          "recall_closed_enhanced": 0.8571948004726843
+        }
+      ],
+      "efficiency": {
+        "cpu_ms_per_frame": 8.798448126763105,
+        "params": 210834,
+        "size_kb": 840.5205078125
+      }
+    }
+  }
+}
