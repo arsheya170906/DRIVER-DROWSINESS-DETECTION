@@ -17,9 +17,10 @@ ap.add_argument("--name", required=True)
 ap.add_argument("--epochs", type=int, default=15)
 ap.add_argument("--batch", type=int, default=256)
 ap.add_argument("--lr", type=float, default=3e-3)
+ap.add_argument("--seed", type=int, default=42, help="training seed (the person-level split is fixed separately)")
 ap.add_argument("--no-photometric", action="store_true",
                 help="geometric augmentation only (like the reference repo)")
 a = ap.parse_args()
 
 data.build_cache()
-train.train(a.arch, a.name, photometric=not a.no_photometric, epochs=a.epochs, batch=a.batch, lr=a.lr)
+train.train(a.arch, a.name, photometric=not a.no_photometric, epochs=a.epochs, batch=a.batch, lr=a.lr, seed=a.seed)

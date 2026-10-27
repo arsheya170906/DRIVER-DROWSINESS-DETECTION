@@ -13,324 +13,343 @@
 
 \begin{document}
 
-\title{Personalised, Low-Light-Robust Driver Drowsiness Detection Using a CNN and Facial-Landmark Fusion}
+\title{Personalised and Low-Light-Robust Eye-State Monitoring for Driver Drowsiness Detection: A CNN and Facial-Landmark Study}
 \author{\IEEEauthorblockN{Arsheya Yadav}
-\IEEEauthorblockA{Final-Year Project Report, October 2026}}
+\IEEEauthorblockA{\textit{(Department, Institution --- to be completed)}\\
+\textit{(City, Country)}\\
+\textit{(e-mail)}}}
 \maketitle
 
 \begin{abstract}
-Driving while tired is a major cause of road accidents. In this project we built a driver drowsiness monitor that runs on an
-ordinary webcam, adapts to each driver and keeps working in dim light. A small neural network (EyeNet) decides whether an eye is
-open or closed. MediaPipe face landmarks give the eye aspect ratio (EAR) and the mouth aspect ratio (MAR), and a time-based monitor
-turns these signals into warnings using PERCLOS, micro-sleeps and yawns. The work adds (1)~\textbf{personalised thresholds} learned
-from a 12-second calibration, (2)~\textbf{low-light robustness} through exposure-based training and frame enhancement,
-(3)~\textbf{yawn detection}, and (4)~a \textbf{CNN + EAR fusion} that we compare with each signal alone, all inside a live Streamlit
-dashboard. On people the model never saw during training, EyeNet reaches 98.1\% accuracy, or 96.7\% when it is also
-trained for low light. At brightness 25 out of 255 the low-light model still scores 96.3\%, while the same network trained only
-on normal images drops to 54.9\%, which is chance. On a webcam recording, a personal threshold raised EAR accuracy from
-75.8\% to 85.6\%.
+Camera-based drowsiness monitors often rely on a fixed closed-eye threshold, are validated on random image splits, and are not tested in
+dim light. We study these three issues with a compact CNN (EyeNet) for eye-state classification, eye and mouth aspect ratios (EAR, MAR)
+from MediaPipe Face Mesh, a 12-second per-driver calibration, and a time-based monitor. On the MRL Eye Dataset, split by person into 25 training,
+6 validation and 6 test subjects, EyeNet reaches 97.9\% accuracy (mean $\pm$ s.d.\ over three seeds) against 96.2\% for a re-implementation of an
+open-source baseline. Training with exposure, gamma and noise augmentation costs about 1.2 points on clean images but keeps accuracy at
+93.9\% under strong darkening, where normally trained models fall to chance, and it generalises to two degradations not used in training
+(94.0\% under photon-limited noise, 87.6\% under uneven side lighting). On one user's webcam recording, a calibrated EAR threshold raised
+accuracy by 9.8 points (95\% block-bootstrap CI [+6.1, +14.1]) over a generic threshold, whereas fusing the CNN with EAR gave no measurable
+improvement over calibrated EAR alone. The evaluation covers eye state and eye closure, not labelled drowsiness events, and the webcam study
+has a single participant; we state these limits explicitly and release code and models.
 \end{abstract}
 
 \begin{IEEEkeywords}
-driver drowsiness, convolutional neural network, eye aspect ratio, PERCLOS, MediaPipe, low-light imaging, personalisation.
+driver drowsiness, eye aspect ratio, convolutional neural network, PERCLOS, low-light robustness, personalisation.
 \end{IEEEkeywords}
 
 \section{Introduction}
-Anyone who has driven a long distance at night knows the feeling. The eyes get heavy, blinks become slow and the mind drifts. A drowsy
-driver can lose control in a couple of seconds, so even a simple warning that arrives in time can prevent a crash. Cameras are cheap
-and already present in most laptops and many cars, which makes them an attractive way to watch for the early signs of fatigue: eyes
-closing for longer, eyes staying shut, and yawning.
+Driver drowsiness is a recognised contributor to road crashes, and camera-based monitoring of the driver's face is an attractive,
+non-intrusive way to detect it~\cite{albadawi,ramzan}. Image-based systems typically follow one of two routes. Landmark-based methods
+track the face and derive geometric measures such as the eye aspect ratio (EAR)~\cite{soukupova} and PERCLOS, the proportion of time the
+eyes are closed~\cite{dinges}. Appearance-based methods train a convolutional neural network (CNN) to classify an eye image as open or
+closed. Both routes are used in practice. Three limitations are visible in the open-source project on which this work builds~\cite{kunal}, and
+they are the focus of this paper: (i)~a single fixed closed-eye rule is applied to every driver although eye geometry varies between
+people; (ii)~the classifier is validated on a random split of images, so that frames of the same person appear in both training and
+validation; and (iii)~no provision is made for dim cabins, where exposure and sensor noise change the appearance of the eye.
 
-Many student projects and demos in this area share three weaknesses. First, they use one fixed threshold for everyone, even though eye
-shapes differ a lot between people. Second, they are tested on random splits of an image collection, so the same face appears in both
-training and testing and the accuracy looks better than it really is. Third, they stop working when the cabin gets dark. This project
-tries to fix all three, and it measures how much each fix actually helps.
-
-Our objectives were to train a reliable open/closed eye classifier and test it fairly on new people, to run it live on a webcam, to
-adapt it to the individual driver, to keep it working in low light, and to present the result in a dashboard that a non-expert can use.
-
-\noindent\fcolorbox{orange!70!black}{orange!8}{\parbox{0.93\columnwidth}{\small
-\textbf{Novelty of this work.}\\
-\textbf{1. Personalised thresholds.} A 12-second calibration sets the eye-closure and yawn limits from the driver's own eyes and mouth,
-instead of one fixed value for everybody.\\
-\textbf{2. Measured low-light robustness.} Training with random exposure, gamma and noise keeps accuracy high in the dark. We show that
-this works better than simply brightening the image afterwards.\\
-\textbf{3. CNN + EAR fusion, tested honestly.} The appearance-based CNN and the geometry-based EAR are combined and compared with each
-alone, on unseen people and on the user's own webcam data.\\
-\textbf{4. A complete, usable system.} Yawn detection, time-based PERCLOS and micro-sleep rules, a live dashboard with history, and a
-built-in recorder for collecting evaluation data.}}
-
-\medskip
-Table~\ref{tab:diff} summarises how this work differs from the typical set-up described above.
+This paper studies these three issues in a small, fully reproducible system and reports the results with their uncertainty. The system
+combines a compact CNN (EyeNet) with EAR and mouth aspect ratio (MAR) computed from MediaPipe Face Mesh landmarks~\cite{kartynnik}, a
+12-second per-driver calibration, and a time-based monitor. We make four contributions:
+\begin{enumerate}
+\item \textbf{Person-independent evaluation with uncertainty.} On the MRL Eye Dataset~\cite{fusek} we split by subject, train every
+configuration with three seeds, and report seed variability and subject-level bootstrap intervals, instead of a single random-split number.
+\item \textbf{Low-light robustness, tested out of distribution.} We compare training-time exposure augmentation with test-time image
+enhancement, and evaluate on two degradation models that are \emph{not} used during training.
+\item \textbf{Per-driver EAR threshold.} A calibration (8~s eyes open, 4~s closed) sets the closed-eye threshold from the driver's own EAR
+range. We quantify its effect on a webcam recording with block-bootstrap intervals.
+\item \textbf{An honest CNN\,+\,EAR comparison and an open implementation.} We compare CNN-only, EAR-only and fused decisions, report that
+the fusion gain is not distinguishable from zero in our data, and release code, trained models and a Streamlit dashboard.
+\end{enumerate}
+The scope is deliberately limited. We evaluate \emph{eye-state} classification on near-infrared eye crops and \emph{eye-closure}
+decisions on one user's webcam recording. We do not evaluate drowsiness events on labelled driving footage, and the monitor's alert
+rules are standard parameter choices, not tuned or validated on drowsy drivers (Section~\ref{sec:limits}).
 
 \begin{table}[t]
-\caption{Typical student systems compared with this work}\label{tab:diff}
+\caption{Differences from the open-source reference implementation~\cite{kunal}, as found in its code}\label{tab:diff}
 \centering\footnotesize
-\begin{tabularx}{\columnwidth}{@{}XXX@{}}
+\begin{tabularx}{\columnwidth}{@{}lXX@{}}
 \toprule
-Aspect & Typical set-up & This work\\
+Aspect & Reference implementation & This work\\
 \midrule
-Eye-closure threshold & One fixed value for all & Personal, from 12 s calibration\\
-Testing & Random image split & Split by person (unseen faces)\\
-Low light & Not handled & Trained for it, plus frame enhancement\\
-Yawning & Often missing & Mouth ratio with personal limit\\
-Alert logic & Frame counter & Time-based PERCLOS and micro-sleep\\
-Signals used & CNN or EAR alone & Both, compared and fused\\
+Validation split & Random 80/20 of images & Split by person (25/6/6)\\
+Closed-eye rule & Fixed ratio, frame counter & Time-based, per-driver EAR threshold\\
+Signals & CNN only & CNN, EAR, and their fusion\\
+Low light & Not handled & Exposure augmentation, frame enhancement\\
+Yawning & Not present & MAR-based detector\\
+Uncertainty & Single run & 3 seeds, bootstrap intervals\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Background and Related Work}
-The \textbf{eye aspect ratio (EAR)}~\cite{soukupova} divides the height of an eye by its width using six landmark points. It is high when
-the eye is open and falls towards zero as the eye closes, which makes it simple and fast, but one fixed threshold does not suit every
-face. \textbf{PERCLOS}~\cite{dinges} is the share of time the eyes are closed and is one of the best-known fatigue measures.
-\textbf{MediaPipe Face Mesh}~\cite{mediapipe} gives 478 face landmarks in real time on an ordinary CPU, which is what makes a laptop-only
-system possible.
+\section{Related Work}
+\textbf{Surveys.} Driver drowsiness detection has been reviewed from behavioural, vehicular and physiological perspectives~\cite{ramzan}
+and, more recently, by the type of signal used (biological, vehicle-based, image-based and hybrid)~\cite{albadawi}. Image-based
+approaches are cheap and non-contact, but depend on lighting, eyewear and camera placement.
 
-Neural networks can judge eye state directly from the picture of the eye. They are usually trained on the \textbf{MRL Eye Dataset}~\cite{mrl}:
-84{,}898 near-infrared eye images of 37 people, recorded with three different cameras, with and without glasses, and with different amounts
-of reflection. Landmark methods and neural networks fail in different ways. Landmarks can drift when the head turns, while a network can be
-confused by glare or by a camera that looks different from its training data. That difference is the reason we test combining them.
+\textbf{Landmark features.} The eye aspect ratio~\cite{soukupova} measures eyelid opening from six eye-contour landmarks and drops towards zero
+during a blink; PERCLOS~\cite{dinges} aggregates closure over a time window. Dense face-landmark models that run in real time on a CPU, such as
+MediaPipe Face Mesh~\cite{kartynnik,mediapipe}, make such features available from a plain webcam. A fixed EAR threshold ignores inter-person
+differences in eye shape. Per-user adaptation has been explored, for example by feeding user feedback to an EAR-based classifier to customise
+it to each person~\cite{maior}; we use a simpler rule that needs only a short guided calibration.
 
-\section{Proposed System}
-\subsection{Overview}
-Fig.~\ref{fig:arch} shows how a camera frame travels through the system. The frame is first checked for brightness and brightened if it is
-dark. MediaPipe then finds the face, and from the landmarks we compute EAR and MAR and cut out both eyes. The neural network gives a
-probability that the eyes are closed. We blend this with a second probability that comes from EAR, and a time-based monitor decides whether
-the driver is fine, should be warned, or is drowsy.
+\textbf{Appearance-based eye state.} CNNs can classify eye crops directly. A common benchmark is the MRL Eye Dataset~\cite{fusek}, which
+contains 84,898 near-infrared eye images of 37 people captured with three sensors, with and without glasses, and with varying reflections and
+illumination. Because the dataset contains many near-duplicate frames of each subject, a random image split puts the same person in both training and
+test sets and can overstate accuracy for unseen people, which motivates our subject-level split.
+
+\textbf{Datasets for end-to-end drowsiness.} Evaluating a complete drowsiness monitor requires labelled driving or simulated-driving video.
+Examples include the YawDD yawning dataset~\cite{yawdd} and NTHU-DDD, used in multi-granularity drowsiness work~\cite{lyu}. Our evaluation does
+not use them; we list this as the main limitation and the first item of future work.
+
+\section{Method}
+\subsection{Pipeline}
+Fig.~\ref{fig:arch} shows the pipeline. Each frame is converted to grey level and its mean brightness measured; if it is below 70/255 an adaptive
+gamma lift followed by contrast-limited adaptive histogram equalisation (CLAHE)~\cite{clahe} is applied to the whole frame, which keeps the
+face tracker working in dim light. MediaPipe Face Mesh then returns 478 landmarks, from which we compute EAR and MAR and crop both eyes.
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{figures/architecture.png}
-\caption{System architecture. The yellow dashed box marks the values that are set for each driver by calibration.}\label{fig:arch}
+\centering\includegraphics[width=\columnwidth]{figures/architecture.pdf}
+\caption{System architecture. Dashed box: quantities set per driver by calibration.}\label{fig:arch}
 \end{figure}
 
-\subsection{The eye-state network}
-EyeNet takes a $64\times64$ grayscale picture of one eye. It has four blocks, each with two $3\times3$ convolutions, batch
-normalisation~\cite{ioffe} and ReLU followed by max-pooling. Global average pooling, dropout (0.3) and a two-class output finish the
-network. It has only 210{,}834 parameters and runs in under 10~ms per frame on a CPU, so it does not need a graphics card. As a point of
-comparison we also trained a plain three-layer CNN (170{,}946 parameters)~\cite{kunal}.
+\subsection{EyeNet}
+EyeNet classifies a $64\times64$ grey eye crop. It has four blocks of two $3\times3$ convolutions with batch
+normalisation~\cite{ioffe} and ReLU, each followed by max-pooling (16, 32, 64, 96 channels), then global average pooling, dropout (0.3) and a
+two-way linear layer. The input is standardised per image (zero mean, unit variance). The model has 210{,}834 parameters. The
+\emph{baseline} is a re-implementation in PyTorch of the three-layer convolutional design in~\cite{kunal} (170{,}946 parameters, 64$\times$64
+grey input). It is the same architecture, not their trained weights or training protocol, and it is trained with the same recipe as EyeNet
+(Section~\ref{sec:setup}) so that architecture is the only difference.
 
-\subsection{EAR, MAR and personal thresholds}
-For an eye with landmarks $p_1$ to $p_6$, and for the inner lips, we compute
+\subsection{EAR, MAR and the per-driver threshold}
+For an eye with landmarks $p_1,\dots,p_6$ and for the inner lips,
 \begin{align}
 \mathrm{EAR} &= \frac{\lVert p_2-p_6\rVert + \lVert p_3-p_5\rVert}{2\,\lVert p_1-p_4\rVert},\\
-\mathrm{MAR} &= \frac{\text{mean lip opening}}{\text{mouth width}}.
+\mathrm{MAR} &= \frac{\tfrac13\sum_{k=1}^{3}\lVert u_k - l_k\rVert}{\lVert m_1 - m_2\rVert},
 \end{align}
-People differ. A threshold that suits wide eyes would label narrow eyes as closed all the time. During calibration the driver looks at the
-camera for 8 seconds with open eyes and then closes them for 4 seconds. Let $E_o$ and $E_c$ be the median EAR with eyes open (blinks removed)
-and closed. The personal eye-closure threshold is
+where $(u_k,l_k)$ are three upper/lower inner-lip pairs and $m_1,m_2$ the mouth corners. EAR is averaged over both eyes. During calibration the
+driver looks at the camera for 8~s with eyes open and then closes them for 4~s. With $E_o$ the median open-eye EAR (frames below $0.75\times$ the
+median are discarded as blinks) and $E_c$ the median closed-eye EAR, the personal threshold is
 \begin{equation}
-T_{\mathrm{EAR}} = E_c + 0.4\,(E_o - E_c),
+T = E_c + 0.4\,(E_o - E_c).
 \end{equation}
-and the yawn threshold is three times the driver's resting MAR, never below 0.48. Without calibration the system falls back to a generic
-EAR threshold of 0.21.
+Without a closed-eye phase, $T = 0.75\,E_o$. When no calibration exists a generic $T_0 = 0.21$ is used. The EAR evidence is converted into a
+probability with a logistic centred on $T$,
+\begin{equation}
+p_{\mathrm{EAR}} = \left[1 + \exp\!\left(-\frac{2\,(T-\mathrm{EAR})}{0.15\,T}\right)\right]^{-1},
+\end{equation}
+and the fused closed-eye probability is $p = 0.5\,p_{\mathrm{CNN}} + 0.5\,p_{\mathrm{EAR}}$, where $p_{\mathrm{CNN}}$ averages both eyes. A frame is
+``closed'' when $p>0.5$. The yawn threshold is $\max(0.48,\,3\times$ resting MAR$)$; for the user we recorded the resting MAR is close to zero,
+so the 0.48 floor applies and the yawn limit is in practice \emph{not} personalised.
 
-\subsection{Low-light handling}
-We use two measures. First, when the average frame brightness drops below 70 out of 255, we apply a gamma lift and CLAHE contrast
-enhancement~\cite{clahe}. A gamma lift raises each pixel to a power below one, which brightens shadows more than highlights. This keeps the
-face tracker working. Second, the network is trained with random exposure, gamma, contrast, blur and noise, so it has already seen dark
-and grainy eyes before it meets them for real.
-
-\subsection{Fusion and the drowsiness monitor}
-The probability that the eyes are closed is $p = 0.5\,p_{\mathrm{CNN}} + 0.5\,p_{\mathrm{EAR}}$. Here $p_{\mathrm{EAR}}$ is a smooth function
-of EAR centred on the driver's threshold, and a frame counts as closed when $p$ is above 0.5. Everything is timed in seconds, so the
-camera's frame rate does not change the behaviour. Table~\ref{tab:rules} lists the rules. Ordinary blinks last 0.04 to 0.5 seconds and never
-raise an alert.
+\subsection{Time-based monitor}
+Decisions are made in seconds, so they do not depend on the frame rate (Table~\ref{tab:rules}). Blinks (closure of 0.04--0.5~s) never raise
+an alert. The thresholds in Table~\ref{tab:rules} are conventional values chosen by the author; they were not tuned on drowsy-driver data.
 
 \begin{table}[t]
-\caption{Alert rules of the monitor}\label{tab:rules}
+\caption{Alert rules of the monitor (fixed parameters, not tuned)}\label{tab:rules}
 \centering\footnotesize
-\begin{tabularx}{\columnwidth}{@{}XXX@{}}
+\begin{tabularx}{\columnwidth}{@{}lXX@{}}
 \toprule
-Signal & How it is measured & Result\\
+Signal & Rule & Result\\
 \midrule
-Micro-sleep & Eyes closed for 1.2 s in a row & Drowsy\\
-PERCLOS & Share of closed eyes in last 30 s & 15\%: warning, 30\%: drowsy\\
-Yawn & Mouth wide open for 1 s & Warning\\
-Repeated yawns & 3 yawns within 10 min & Warning\\
-No face & Face missing for 3 s & Warning\\
+Micro-sleep & Eyes closed 1.2 s continuously & Drowsy\\
+PERCLOS & Closed fraction of last 30 s $\geq$ 15\% / 30\% & Warning / drowsy\\
+Yawn & MAR above limit for 1 s; 3 within 10 min & Warning\\
+No face & No face for 3 s & Warning\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Dashboard and history}
-The Streamlit dashboard shows the live video with the detected eyes, the current state, EAR, MAR, PERCLOS and a fatigue score from 0 to 100.
-It plays an alarm when the driver is drowsy and stores every session, with its alerts, yawns and micro-sleeps, in a small SQLite database so
-the history can be reviewed later. The sidebar offers a calibration button, a method switch (CNN only, EAR only or fusion) and sliders for the
-thresholds. A recording tab collects ground-truthed webcam data for the experiments in Section~\ref{sec:results}. No images are stored, only
-numbers.
+\subsection{Software}
+The system is written in Python~3.11 (PyTorch, OpenCV, MediaPipe, Streamlit). A Streamlit dashboard shows live video, state, EAR, MAR, PERCLOS and
+a 0--100 fatigue score, plays an alarm, runs the calibration, and stores sessions and events in SQLite. Only numbers are stored, never images.
 
-\section{Experimental Setup}
-\textbf{Data and split.} The 37 people in MRL were divided by person with a fixed random seed: 25 for training (55{,}330 images), 6 for
-validation (6{,}715) and 6 for testing (22{,}853). Nobody appears in two sets, so the test results tell us how the models behave on faces they
-have never seen. The validation set was only used to pick the best training epoch, and the test set was used once at the end.
+\section{Experimental Protocol}\label{sec:setup}
+\subsection{Eye-state classification on MRL}
+\textbf{Data and split.} We use all 84{,}898 MRL images (41{,}946 closed, 42{,}952 open); labels and recording conditions
+(glasses, reflections, lighting, sensor) are parsed from the file names, and every label was checked against the dataset's folder structure.
+Images are converted to $64\times64$ grey level. The 37 subjects are split once, with a fixed seed, into 25 training (55{,}330 images), 6
+validation (6{,}715) and 6 test subjects (22{,}853 images). No person appears in more than one split. The validation split is used only for
+checkpoint selection; the six test subjects are never used for training.
 
-\textbf{Training.} Each model was trained for 15 epochs with AdamW~\cite{adamw} (weight decay $10^{-4}$), a one-cycle learning rate peaking
-at 0.003, batch size 256, label smoothing of 0.05 and random shift, rotation and flip augmentation. We kept the checkpoint with the lowest
-validation loss. Three models are compared: the plain \textbf{baseline} CNN, \textbf{EyeNet} trained on normal images, and \textbf{EyeNet with
-low-light training}, which is the version used in the live system.
+\textbf{Training.} All models use the same recipe: AdamW~\cite{adamw} (weight decay $10^{-4}$), one-cycle learning rate with maximum 0.003,
+batch size 256, 15 epochs, label smoothing 0.05, random shift ($\pm10\%$), rotation ($\pm10^\circ$), scale ($\pm10\%$) and horizontal flip, and the
+checkpoint with the lowest validation loss. \emph{Low-light training} adds random exposure gain in $[0.15,1.3]$, gamma in $[0.7,2.0]$, contrast
+in $[0.6,1.4]$, blur on 30\% of samples and brightness-dependent Gaussian noise. We train three configurations, each with seeds 42, 1 and 2 (the
+person split stays fixed): the baseline, EyeNet with the normal recipe, and EyeNet with low-light training.
 
-\textbf{Training behaviour.} All three models learned quickly, and their validation accuracy levelled off after about five epochs without any
-sign of overfitting. The saved checkpoints came from epochs 14 (baseline), 12 (normal EyeNet) and 5 (low-light EyeNet). Training
-took about 4.5, 11 and 10 minutes respectively on a laptop GPU (Fig.~\ref{fig:train}).
+\textbf{Metrics and uncertainty.} Closed is the positive class. We report accuracy, F1, recall and AUC as mean $\pm$ sample standard deviation over
+the three seeds. For seed 42 we also give 95\% confidence intervals from a \emph{subject-level} bootstrap (6 test subjects resampled with replacement,
+5{,}000 resamples), which respects the within-person correlation of the images; with only six clusters these intervals are approximate. Paired
+differences between configurations use the same bootstrap.
 
-\begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{figures/training.png}
-\caption{Validation loss and accuracy during training. All models settle after a few epochs.}\label{fig:train}
-\end{figure}
+\textbf{Low-light protocol.} Test images are degraded at four levels $\ell\in\{0.2,0.4,0.6,0.8\}$. The \emph{in-family} degradation is
+$x'=(1-0.9\ell)\,x^{1+0.8\ell}+\mathcal N(0,(0.03\ell)^2)$; it is of the same type (gain, gamma, additive noise) as the low-light training
+augmentation. To test generalisation we add two degradations that are \emph{not} used in training: (i)~\emph{shot noise}, where intensity is linearised
+($x^{2.2}$), the photon budget is cut by $(1-0.95\ell)$, Poisson shot noise and Gaussian read noise are added and the image is re-encoded and scaled
+by $(1-0.85\ell)$; and (ii)~\emph{side lighting}, a left-to-right illumination ramp down to $(1-0.9\ell)$ with a global exposure drop
+$(1-0.5\ell)$. All three are simulations applied to near-infrared crops, not recordings of real night driving.
 
-\textbf{Augmentation.} Every training image is randomly shifted, rotated and flipped. For the low-light model we also change the exposure,
-gamma and contrast, blur some images and add noise that is stronger in darker pictures, which mimics what a webcam does when the room is dim.
-The normal EyeNet model skips these brightness changes, so the two differ only in this one ingredient and the comparison is fair.
+\subsection{Eye closure on a webcam recording}
+One participant (the author) followed a guided protocol in normal indoor light: 15~s eyes open with natural blinking, then 8~s eyes closed, repeated
+twice, giving instruction-based frame labels. Only per-frame numbers (EAR, CNN probability, brightness, label) were stored; no images were kept. The
+first 30\% of the frames of each class (414 frames) calibrate the personal threshold exactly as the dashboard would; the remaining 965 frames
+(65 blocks of $\le$15 consecutive frames) are the test set. The CNN is the seed-42 low-light EyeNet. Frames of one recording are strongly
+autocorrelated, so we report 95\% \emph{block-bootstrap} intervals (blocks of 15 frames, about 0.5--1~s, 5{,}000 resamples) and paired
+differences with the same procedure. The generic threshold is $T_0=0.21$. Blinks inside the eyes-open segments are labelled ``open'' by
+the protocol, which adds label noise against every detector.
 
-\textbf{Metrics.} Closed eyes are the positive class, because missing a closed eye is the dangerous mistake. We report accuracy, the share of
-all frames judged correctly; recall, the share of truly closed eyes that were caught; F1, a balance of recall and precision; and AUC, how well
-the model ranks closed eyes above open ones (1.0 is perfect). Low-light robustness was tested by darkening the test images step by step, with
-lower exposure, a gamma change and added noise.
-
-\textbf{Webcam test.} One user followed a guided recording: 15 seconds with eyes open and natural blinking, then 8 seconds with eyes closed,
-repeated twice. The instruction gives the true label of every frame, and only numbers were saved. The first 30\% of each class calibrated the
-personal threshold, and the remaining 70\% (965 frames) were used to compare five detectors.
-
-\textbf{Reproducibility.} The split is fixed by a random seed and stored in a file, every number in this paper is produced by a script and
-written to a results folder, and the tables and figures here are generated from those files. The dataset itself is not redistributed and must
-be downloaded from its owners.
-
-\textbf{Implementation.} Python 3.11 with PyTorch, OpenCV, MediaPipe and Streamlit. Training ran on a laptop GPU in 5 to 11 minutes per model,
-and the live system runs on the CPU. 26 automated tests cover the geometry, the alert logic, calibration and the data split.
-
-\section{Results and Discussion}\label{sec:results}
-\subsection{How well does the network read eyes?}
+\section{Results}\label{sec:results}
+\subsection{Eye-state classification}
 \begin{table}[t]
-\caption{Results on six unseen test people}\label{tab:main}
+\caption{MRL test subjects (22{,}853 images, 6 people): mean $\pm$ s.d.\ over three seeds. LL = low-light training}\label{tab:main}
 \centering\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Model & Params & Acc.\ (\%) & Recall (\%) & F1 (\%) & AUC\\
+Model & Params & Acc.\ (\%) & F1 (\%) & Recall (\%) & AUC\\
 \midrule
-Baseline (Kunalmandhan's CNN) & 171K & 96.7 & 97.3 & 96.6 & 0.995 \\
-EyeNet, normal training & 211K & 98.1 & 98.7 & 98.0 & 0.998 \\
-\rowcolor{hl} EyeNet + low-light training & 211K & 96.7 & 97.8 & 96.6 & 0.995 \\
+Baseline & 171K & $96.2\pm0.5$ & $96.1\pm0.5$ & $96.3\pm0.9$ & $0.994\pm0.002$ \\
+EyeNet & 211K & $97.9\pm0.1$ & $97.8\pm0.1$ & $98.8\pm0.1$ & $0.998\pm0.000$ \\
+\rowcolor{hl} EyeNet+LL & 211K & $96.6\pm0.4$ & $96.6\pm0.4$ & $97.7\pm0.2$ & $0.995\pm0.001$ \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-All three models read the eyes of unseen people well (Table~\ref{tab:main}). EyeNet trained on normal images is the most accurate at
-98.1\% and misses 143 of the 11{,}001 closed eyes in the test set, roughly half as many as the baseline (294). Adding
-low-light training costs about 1.3 points on well-lit images (238 missed), which is the price of the robustness shown below.
+Table~\ref{tab:main} gives the main result. EyeNet with the normal recipe is the most accurate model (97.9\%), ahead of the baseline
+(96.2\%) by +1.4 points (seed-42 paired subject-bootstrap 95\% CI [+0.6, +2.8]). EyeNet with low-light training loses 1.2 points on clean images and is
+statistically indistinguishable from the baseline on clean data (paired difference +0.0, CI [$-$0.2, +0.4]). Seed-to-seed standard deviations are
+0.2--0.5 points, so single-run differences below about one point should not be over-interpreted. For seed 42 the subject-level 95\% intervals are
+[94.2, 98.2] (baseline), [96.7, 98.8] (EyeNet) and [94.5, 98.1] (EyeNet, low-light training). Accuracy varies between people: the per-subject range is 91.3--98.6\% for the baseline, 94.1--99.1\%
+for EyeNet and 92.3--98.5\% for low-light EyeNet, and subject s0030 is the hardest for all three models. Models run in 0.4--1.5~ms per frame (two crops) on an Apple M4 CPU.
 
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{figures/conditions.png}
-\caption{Accuracy of the final model under different recording conditions. Glasses and strong reflections are the hardest cases.}\label{fig:cond}
+\centering\includegraphics[width=\columnwidth]{figures/conditions.pdf}
+\caption{Accuracy of low-light EyeNet (seed 42) by recording condition. These subgroups come from only six people and are confounded with each other.}\label{fig:cond}
 \end{figure}
+Accuracy depends on the recording condition (Fig.~\ref{fig:cond}): 98.5\% without glasses but 92.2\% with glasses, and 89.4\% under strong reflections
+against 97.8\% with none. Glare on lenses and corneas is therefore the main failure source for appearance-based eye state.
 
-Accuracy depends on how the eye was recorded (Fig.~\ref{fig:cond}). It is 98.5\% without glasses but only 92.2\% with glasses, and
-89.4\% when reflections are strong. Glare hides the eyelid, so glasses and reflections are the main weakness of an eye-based method, and a
-likely reason for combining it with landmark geometry.
-
-\subsection{Does it work in the dark?}
-\begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{figures/lowlight.png}
-\caption{Accuracy on test images that were artificially darkened. Models trained on normal images fall to chance, while low-light training
-keeps accuracy high.}\label{fig:dark}
-\end{figure}
-
-We darkened the test images step by step (Fig.~\ref{fig:dark}). Both models trained on normal images collapse to about 50\% in the dark: at
-brightness 25 the baseline scores 53.4\% and normal EyeNet 54.9\%. The low-light-trained model keeps 96.3\% at brightness 25
-and still reaches 88.6\% at brightness 8. Brightening the image before classifying helps the simple baseline (53.4\% to
-87.1\% at brightness 25) but does almost nothing for normal EyeNet (54.9\% to 55.0\%). The effective fix is therefore to
-train on dark images. We keep frame enhancement mostly to help face tracking. The darkening is simulated, not real night footage, so this
-shows the trend rather than the exact in-car result.
-
-\subsection{CNN, EAR and fusion, and the effect of personalisation}
+\subsection{Low-light robustness}
+\begin{figure*}[t]
+\centering\includegraphics[width=\textwidth]{figures/lowlight.pdf}
+\caption{Accuracy under three darkening models (mean $\pm$ s.d.\ over three seeds). Left: same family as the low-light training augmentation. Middle and right: degradations not used in
+training. Level 0 is the clean image; the dotted line is chance.}\label{fig:dark}
+\end{figure*}
 \begin{table}[t]
-\caption{Five detectors on the user's webcam recording}\label{tab:fusion}
-\centering\footnotesize
+\caption{Accuracy (\%) under degradation, mean $\pm$ s.d.\ over three seeds (B = baseline, E = EyeNet normal, E+LL = EyeNet low-light training)}\label{tab:dark}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Degradation & $\ell$ & Brightness & B & E & E+LL\\
+\midrule
+In-family & 0.4 & 41 & $76.6\pm6.0$ & $69.2\pm4.3$ & $96.7\pm0.4$ \\
+ & 0.8 & 13 & $52.0\pm0.2$ & $48.1\pm0.0$ & $93.9\pm0.8$ \\
+Shot noise (unseen) & 0.4 & 71 & $86.7\pm5.4$ & $52.1\pm1.9$ & $95.3\pm0.7$ \\
+ & 0.8 & 49 & $68.9\pm11.0$ & $48.3\pm0.2$ & $94.0\pm1.1$ \\
+Side light (unseen) & 0.4 & 57 & $94.5\pm1.0$ & $81.5\pm2.6$ & $95.3\pm0.9$ \\
+ & 0.8 & 33 & $58.9\pm1.8$ & $59.2\pm0.6$ & $87.6\pm2.4$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+Fig.~\ref{fig:dark} and Table~\ref{tab:dark} show that models trained only on well-exposed images are fragile. Under in-family darkening at $\ell=0.6$ the baseline and the
+normally trained EyeNet fall to 55.2\% and 55.6\%, close to chance, while low-light training keeps 96.1\%. The advantage extends to the two unseen
+degradations: at $\ell=0.8$, low-light EyeNet scores 94.0\% under shot noise (baseline 68.9\%, normal EyeNet 48.3\%) and 87.6\% under side lighting (baseline 58.9\%,
+normal EyeNet 59.2\%). The baseline is notably less stable across seeds under degradation (standard deviations up to 11 points).
+Interestingly, the normally trained EyeNet is the most fragile model under shot noise (53.9\% already at $\ell=0.2$), plausibly because its
+per-image standardisation amplifies noise, although we did not test this explanation.
+
+\textbf{Test-time enhancement.} On the seed-42 models, a gamma lift before classification raises the baseline from 53.4\% to 87.1\% at mean brightness 25, but does not help normally
+trained EyeNet (54.9\% to 55.0\%) and slightly lowers low-light EyeNet (96.3\% to 94.6\%). The robustness therefore comes from training, not from enhancement.
+We apply enhancement to the whole frame only to keep the face tracker working in dim light; its effect on landmark accuracy was not measured quantitatively.
+
+\subsection{Personalised threshold and fusion on a webcam recording}
+\begin{table}[t]
+\caption{Eye-closure decisions on the author's webcam recording (965 test frames; 95\% block-bootstrap CI)}\label{tab:webcam}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lccc@{}}
 \toprule
-Detector & Acc.\ (\%) & F1 (\%) & AUC\\
+Detector & Accuracy (\%) [95\% CI] & F1 (\%) & AUC\\
 \midrule
-CNN only & 82.4 & 77.2 & 0.902 \\
-EAR, generic threshold & 75.8 & 71.0 & 0.922 \\
-EAR, personal threshold & 85.6 & 80.5 & 0.922 \\
-CNN + EAR, generic threshold & 78.5 & 73.5 & 0.905 \\
-\rowcolor{hl} CNN + EAR, personal threshold & 85.5 & 80.3 & 0.931 \\
+CNN only & 82.4 [74.8, 89.1] & 77.2 & 0.902 \\
+EAR, generic threshold & 75.8 [67.4, 83.5] & 71.0 & 0.922 \\
+EAR, personal threshold & 85.6 [78.1, 91.9] & 80.5 & 0.922 \\
+CNN + EAR, generic threshold & 78.5 [70.4, 85.9] & 73.5 & 0.905 \\
+\rowcolor{hl} CNN + EAR, personal threshold & 85.5 [78.1, 92.1] & 80.3 & 0.931 \\
 \bottomrule
 \end{tabular}
 \end{table}
-
 \begin{figure}[t]
-\centering\includegraphics[width=\columnwidth]{figures/fusion.png}
-\caption{Accuracy of the five detectors on 965 test frames from one user's webcam recording.}\label{fig:fusion}
+\centering\includegraphics[width=0.92\columnwidth]{figures/fusion.pdf}
+\caption{Accuracy of the five detectors on the webcam recording with 95\% block-bootstrap intervals (one participant).}\label{fig:fusion}
 \end{figure}
+\textbf{Personalisation.} Calibration measured an open-eye EAR of 0.24 and a closed-eye EAR of 0.08 for this participant, giving $T=0.14$. The generic threshold of 0.21 lies close to the
+participant's open-eye level, so it labelled 29\% of the open-eye test frames as closed; the personal threshold reduced this to 14\%. Personalisation raised EAR-only accuracy by
+9.8 points (CI [+6.1, +14.1]) and fused accuracy by 6.9 points (CI [+3.8, +10.8]) (Table~\ref{tab:webcam}, Fig.~\ref{fig:fusion}). Two caveats limit this finding. First, the AUC of EAR is
+unchanged by any threshold (0.922), so the gain is in the operating point: with a single participant we cannot separate ``personalisation'' from ``any better-chosen constant''.
+Second, the personal rule is not optimal. The best single EAR threshold, chosen on the test frames themselves, would be 0.095 and reach 92.6\% accuracy; our fixed rule
+(40\% of the way from closed to open) recovers part of the available gain, and its weight was set a priori and not tuned. Whether the rule transfers to other people is untested.
 
-The clearest result is the effect of \textbf{personalisation} (Table~\ref{tab:fusion}, Fig.~\ref{fig:fusion}). Calibrating to the user raised
-EAR-only accuracy from 75.8\% to 85.6\%, and fused accuracy from 78.5\% to 85.5\%. The generic threshold kept calling this user's
-open eyes closed. \textbf{Fusion did not clearly beat personalised EAR.} Accuracy and F1 are the same within noise, and fusion only has a
-slightly better AUC (0.931 against 0.922). The CNN alone ranks worst, which is expected because it learned from infrared close-ups and
-is now looking at visible-light webcam pictures. Part of the apparent error is also honest: a natural blink inside the ``eyes open'' segment is
-a real closed eye that the protocol labels as open.
+\textbf{Fusion.} Fusing the CNN with EAR did not improve on calibrated EAR alone: the paired accuracy difference is $-$0.1 points (CI [$-$0.6, +0.4]), and fusion has a slightly higher AUC
+(0.931 versus 0.922). Relative to the CNN alone fusion is +3.1 points better (CI [$-$0.2, +7.3]), which includes zero. CNN-only accuracy (82.4\%) is lower than
+calibrated EAR despite the CNN reaching 96--98\% on MRL; this is consistent with a domain gap between near-infrared MRL crops and visible-light webcam crops, but we did not isolate the
+cause. We therefore make no claim that fusion improves accuracy; the data are compatible with a modest benefit or none.
 
-The recording shows why a personal threshold matters. For this user the calibration measured a typical open-eye EAR of 0.24 and a closed-eye
-EAR of 0.08, giving a personal threshold of 0.14. The generic value of 0.21 sits close to this user's open-eye level, so it wrongly labelled
-29\% of the open-eye frames as closed. The personal threshold cut that to 14\%, and the remaining cases are largely natural blinks.
+\subsection{Functional checks}
+The complete pipeline (face tracking, EAR/MAR, CNN, monitor, dashboard) processes a $640\times480$ test image in about 4~ms per frame on an Apple M4 CPU (tracking mode, single static image, so
+a lower bound for live video). The 29 unit tests cover the geometry, calibration, fusion, split disjointness and the monitor's state machine (blinks versus micro-sleeps, frame-rate independence, yawns).
+In seven short informal sessions with the webcam (about 11 minutes in total, without ground-truth labels) the monitor ran in real time and produced 11 yawn events and
+27 micro-sleep events; these sessions only show that the live loop works and say nothing about accuracy.
 
-Why might fusion not have helped here? We can only speculate, since we did not test these ideas. EAR may already capture most of the
-information this user's eyes provide, the CNN has never seen webcam images, and the recording is short. A fairer test would use several people,
-dim light and glasses, which is exactly what the built-in recorder was made for.
+\section{Discussion and Threats to Validity}\label{sec:limits}
+\textbf{Scope of the claims.} The monitor's drowsiness decision (PERCLOS, micro-sleep and yawn rules, fusion weight, EAR softness) uses fixed, conventional parameters. No experiment here uses video of
+drowsy people, so we cannot report detection rate, false-alarm rate or time-to-alert for drowsiness. The reported results concern \emph{eye-state} classification and \emph{eye-closure}
+decisions. Datasets such as YawDD~\cite{yawdd} and NTHU-DDD~\cite{lyu} would be needed for an end-to-end evaluation.
 
-\subsection{Does the whole system work end to end?}
-We also checked the complete pipeline. In live tests on the user's webcam the face and both eyes were tracked through glasses. With a closed
-mouth the MAR sat around 0.10 to 0.15, and a wide yawn produced 0.83 to 0.94, far above the 0.48 yawn limit. On a test video with a 0.2-second
-blink followed by three seconds of closed eyes, the monitor ignored the blink and raised exactly one micro-sleep alert after 1.2 seconds. That
-clip was built by painting over the eyes, so it checks the logic, not the accuracy on real drivers. Face tracking also kept working on a real
-photograph darkened to brightness 25: EAR changed only from 0.331 to 0.310 once the frame was brightened.
+\textbf{Statistical limits.} Six test subjects and three seeds give wide intervals; differences of about one point or less should not be relied on. The webcam study has one participant, one session and
+one lighting condition; calibration and test frames come from the same recording, and instruction-based labels are noisy near blinks. Its confidence intervals describe frame-sampling variability within that recording,
+not variability between people.
 
-\subsection{What this means in practice}
-Two kinds of mistakes matter. A missed closed eye can let a dangerous moment pass, while a false alarm annoys the driver until they switch the
-system off. The time-based rules help with both: a single bad frame cannot trigger an alert, because closure has to last 1.2 seconds or add up
-to 30\% of a 30-second window. Privacy was also a design goal. Video is processed on the user's own computer, nothing is uploaded, and only
-numbers (never images) are written to disk for history and calibration.
+\textbf{Domain gap.} MRL consists of near-infrared eye close-ups, whereas a webcam delivers visible-light face video. The webcam results (82--86\%) are much lower than the MRL results (96--98\%).
 
-\subsection{Limitations}
-The webcam test covers one person in normal light. Its 965 frames come from continuous video, so neighbouring frames are almost
-identical and the real sample is much smaller than it sounds. Glasses, strong reflections and sunglasses reduce accuracy, the low-light
-results use simulated darkening, and the training data is infrared rather than webcam footage. The live webcam loop was checked with a
-simulated camera and short real tests, not in a car. The system is an educational prototype and not a certified safety device.
+\textbf{Synthetic low light.} The darkening models are simulations. The in-family test is partly circular, since low-light training uses the same kind of operations; the two unseen degradations reduce but
+do not remove this concern. Real night-time footage, headlight glare and motion blur were not tested. A visible-light webcam in a dark cabin will be much noisier than our simulations suggest, and an infrared
+camera is the realistic solution for night driving.
 
-\section{Conclusion and Future Work}
-We built and evaluated a driver drowsiness monitor that combines a small neural network with eye and mouth landmarks. On people it had never
-seen, the network reaches 98.1\% accuracy. Training with exposure changes keeps it reliable in the dark, where a normally trained
-network fails completely, and a 12-second calibration clearly improves eye-closure detection for the individual driver. Combining the network
-with EAR did not show a clear benefit on our single recording, and we report that plainly rather than claim otherwise.
+\textbf{Selection effects.} The decision to omit crop-level CLAHE in the live engine was made after inspecting test-subject sweeps for seed 42, not on the validation set. Augmentation ranges and monitor parameters were fixed a priori
+and not tuned. The yawn threshold is $\max(0.48,3\times$ resting MAR$)$; since resting MAR is near zero the 0.48 floor applies, so yawn personalisation is effectively inactive and untested. Eyewear
+(glasses and sunglasses) and head pose (for example glancing down) are known weaknesses.
 
-In short, the contributions are a personalised calibration, a network that keeps working in the dark, yawn and PERCLOS rules that run in real
-time, a dashboard with history, and an evaluation that separates what worked from what did not.
+\textbf{Fair baseline.} The baseline re-implements the architecture of~\cite{kunal} and is trained with our recipe on 64$\times$64 grey images and our person-level split. It is not their released model: judging from its preprocessing code, that model was trained on a random split of the whole dataset, which
+would include our test subjects, and therefore cannot be compared fairly.
 
-The next steps are to record more people in dim light and with glasses so that fusion can be judged properly, to try an infrared camera for
-real night driving, to add head-pose cues so that glancing at the dashboard is not mistaken for sleepiness, and to run the whole system inside
-a vehicle.
+\section{Conclusion}
+A person-independent evaluation with seeds and intervals shows that a compact CNN classifies eye state on unseen MRL subjects at 96--98\% accuracy, that training with exposure augmentation preserves accuracy in simulated darkness,
+including for degradations not seen in training, and that on one participant a short calibration substantially improves an EAR-based eye-closure decision. Combining the CNN with EAR gave no measurable
+benefit in our data. Future work should (i)~evaluate on labelled drowsiness video from several drivers, (ii)~collect multi-user webcam data in dim light and with glasses to test whether the calibration rule
+transfers and to tune it, (iii)~measure landmark tracking in real low light, and (iv)~evaluate infrared capture.
+
+\section*{Data, Code and Ethics Statement}
+The MRL Eye Dataset is available from its owners~\cite{fusek} and is not redistributed. Code, trained models, result files and the scripts that generate every table and figure in this paper are in the project repository:
+\url{https://github.com/arsheya170906/MUJ_DL_2430010395_DRIVER-DROWSINESS-DETECTION}. The only human participant in the webcam study is the author, who consented; no images or video were retained, only numerical features.
+The system is an educational prototype and is not a certified safety device.
 
 \section*{Acknowledgment}
-The author thanks the Media Research Lab at VSB--Technical University of Ostrava for the MRL Eye Dataset, Kunalmandhan for the open-source
-reference implementation whose compact CNN design is used as the baseline, and the developers of PyTorch, OpenCV, MediaPipe and Streamlit,
-whose open-source tools made this project possible.
+The author thanks the Media Research Lab at VSB--Technical University of Ostrava for the MRL Eye Dataset, and Kunalmandhan for the open-source reference implementation~\cite{kunal}.
 
-\begin{thebibliography}{9}
-\bibitem{soukupova} T. Soukupov\'a and J. \v{C}ech, ``Real-time eye blink detection using facial landmarks,'' in \emph{Proc. Computer Vision
-Winter Workshop}, 2016.
-\bibitem{dinges} D. F. Dinges and R. Grace, ``PERCLOS: A valid psychophysiological measure of alertness as assessed by psychomotor
-vigilance,'' Federal Highway Administration, Tech. Rep. FHWA-MCRT-98-006, 1998.
+\begin{thebibliography}{99}
+\bibitem{albadawi} Y. Albadawi, M. Takruri, and M. Awad, ``A review of recent developments in driver drowsiness detection systems,'' \emph{Sensors}, vol. 22, no. 5, art. 2069, 2022, doi:10.3390/s22052069.
+\bibitem{ramzan} M. Ramzan \emph{et al.}, ``A survey on state-of-the-art drowsiness detection techniques,'' \emph{IEEE Access}, vol. 7, pp. 61904--61919, 2019, doi:10.1109/ACCESS.2019.2914373.
+\bibitem{soukupova} T. Soukupov\'a and J. \v{C}ech, ``Real-time eye blink detection using facial landmarks,'' in \emph{Proc. Computer Vision Winter Workshop}, 2016.
+\bibitem{dinges} D. F. Dinges and R. Grace, ``PERCLOS: A valid psychophysiological measure of alertness as assessed by psychomotor vigilance,'' Federal Highway Administration, Tech. Rep. FHWA-MCRT-98-006, 1998.
+\bibitem{kunal} Kunalmandhan, ``Driver-Drowsiness-Detection,'' GitHub repository. [Online]. Available: \url{https://github.com/Kunalmandhan/Driver-Drowsiness-Detection}
+\bibitem{kartynnik} Y. Kartynnik, A. Ablavatski, I. Grishchenko, and M. Grundmann, ``Real-time facial surface geometry from monocular video on mobile GPUs,'' in \emph{CVPR Workshop on Computer Vision for AR/VR}, 2019, arXiv:1907.06724.
 \bibitem{mediapipe} C. Lugaresi \emph{et al.}, ``MediaPipe: A framework for building perception pipelines,'' arXiv:1906.08172, 2019.
-\bibitem{mrl} Media Research Lab, VSB--Technical University of Ostrava, ``MRL Eye Dataset.'' [Online]. Available:
-\url{http://mrl.cs.vsb.cz/eyedataset}
-\bibitem{kunal} Kunalmandhan, ``Driver-Drowsiness-Detection,'' GitHub repository (source of the compact three-layer CNN design used as the
-baseline). [Online]. Available: \url{https://github.com/Kunalmandhan/Driver-Drowsiness-Detection}
-\bibitem{clahe} K. Zuiderveld, ``Contrast limited adaptive histogram equalization,'' in \emph{Graphics Gems IV}, Academic Press, 1994,
-pp.\ 474--485.
+\bibitem{maior} C. B. S. Maior \emph{et al.}, ``Real-time classification for autonomous drowsiness detection using eye aspect ratio,'' \emph{Expert Syst. Appl.}, art. 113505, 2020, doi:10.1016/j.eswa.2020.113505.
+\bibitem{fusek} R. Fusek, ``Pupil localization using geodesic distance,'' in \emph{Advances in Visual Computing (ISVC 2018)}, Springer, 2018, pp. 433--444, doi:10.1007/978-3-030-03801-4\_38 (MRL Eye Dataset: \url{http://mrl.cs.vsb.cz/eyedataset}).
+\bibitem{yawdd} S. Abtahi, M. Omidyeganeh, S. Shirmohammadi, and B. Hariri, ``YawDD: A yawning detection dataset,'' in \emph{Proc. ACM Multimedia Systems}, 2014, pp. 24--28, doi:10.1145/2557642.2563678.
+\bibitem{lyu} J. Lyu, Z. Yuan, and D. Chen, ``Long-term multi-granularity deep framework for driver drowsiness detection,'' arXiv:1801.02325, 2018.
+\bibitem{clahe} K. Zuiderveld, ``Contrast limited adaptive histogram equalization,'' in \emph{Graphics Gems IV}, Academic Press, 1994, pp. 474--485.
 \bibitem{adamw} I. Loshchilov and F. Hutter, ``Decoupled weight decay regularization,'' in \emph{Proc. ICLR}, 2019.
-\bibitem{ioffe} S. Ioffe and C. Szegedy, ``Batch normalization: Accelerating deep network training by reducing internal covariate shift,''
-in \emph{Proc. ICML}, 2015.
+\bibitem{ioffe} S. Ioffe and C. Szegedy, ``Batch normalization: Accelerating deep network training by reducing internal covariate shift,'' in \emph{Proc. ICML}, 2015.
 \end{thebibliography}
 
 \end{document}

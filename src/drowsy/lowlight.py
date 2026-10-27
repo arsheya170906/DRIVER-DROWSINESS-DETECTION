@@ -55,3 +55,28 @@ def enhance_gray(gray: np.ndarray, target_mean: float = 110.0, clahe: bool = Tru
     gamma = float(np.clip(np.log(target_mean / 255.0) / np.log(mean / 255.0), 0.35, 1.0))
     out = cv2.LUT(gray, _gamma_lut(gamma))
     return _CLAHE.apply(out) if clahe else out
+
+
+def degrade_alt(img: np.ndarray, level: float, kind: str, rng: np.random.Generator | None = None) -> np.ndarray:
+    """Low-light degradations that are deliberately *different* from the training augmentation
+    (augment.photometric / darken), used to test generalisation rather than memorisation.
+
+    kind="shot": photon-limited sensor. Intensity is linearised (gamma 2.2), the photon budget is cut by
+        (1 - 0.95 level), Poisson shot noise plus Gaussian read noise are added, then re-encoded.
+    kind="side": uneven illumination such as a side window or a dashboard shadow. A left-to-right
+        illumination ramp (dark side down to (1 - 0.9 level) x) plus a global exposure drop, mild noise.
+    """
+    rng = rng or np.random.default_rng(0)
+    x = img.astype(np.float32) / 255.0
+    if kind == "shot":
+        lin = x ** 2.2
+        photons = 150.0 * (1.0 - 0.95 * level)          # photons at full scale
+        noisy = rng.poisson(lin * photons).astype(np.float32) / max(photons, 1e-3)
+        noisy = noisy + 0.01 * rng.standard_normal(x.shape).astype(np.float32)
+        out = np.clip(noisy * (1.0 - 0.85 * level), 0, 1) ** (1 / 2.2)
+    elif kind == "side":
+        ramp = np.linspace(1.0, 1.0 - 0.9 * level, x.shape[1], dtype=np.float32)[None, :]
+        out = x * ramp * (1.0 - 0.5 * level) + 0.01 * rng.standard_normal(x.shape).astype(np.float32)
+    else:
+        raise ValueError(kind)
+    return (np.clip(out, 0, 1) * 255).astype(np.uint8)

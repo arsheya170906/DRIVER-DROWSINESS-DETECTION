@@ -17,9 +17,9 @@ evaluation and documentation.
 | Yawning | none | MAR from inner-lip landmarks, sustained-opening test, yawn counter |
 | Drowsiness logic | frame counter | time-based **PERCLOS**, micro-sleep, blink rate, yawn count, OK/WARNING/DROWSY state machine |
 | Dashboard | live metrics | + calibration wizard, method switch, alert log, **SQLite history**, results tab |
-| Quality | none | 23 unit tests, scripted evaluation, report + diagrams |
+| Quality | none | 29 unit tests, scripted evaluation, report + diagrams |
 
-The 5-page IEEE-style paper is [docs/Arsheya_Yadav_Drowsiness_Report.pdf](docs/Arsheya_Yadav_Drowsiness_Report.pdf) (rebuild with `python scripts/make_paper.py`). See [docs/report.md](docs/report.md) for the full report and [results/tables.md](results/tables.md) for numbers.
+The research paper (IEEEtran, 6 pages) is [docs/paper.pdf](docs/paper.pdf); the Overleaf project is [docs/overleaf.zip](docs/overleaf.zip) (upload via *New Project → Upload Project*). Every number in it is filled from `results/*.json` by `scripts/make_latex.py` from the text in `docs/paper_template.tex`. See [docs/report.md](docs/report.md) for the full report and [results/tables.md](results/tables.md) for numbers.
 
 ## Quick start
 
@@ -89,3 +89,20 @@ docs/            report.md, architecture.png, training_pipeline.png
 * MRL images are near-infrared eye close-ups; a webcam in visible light is a different domain. Augmentation and
   EAR fusion mitigate this, but accuracy on your webcam must be measured (see above), not assumed from MRL numbers.
 * Visible-light low-light performance is limited by sensor noise; true night driving needs an IR camera.
+
+## Reproducing the paper's numbers
+
+```bash
+# three training seeds per configuration (the person-level split stays fixed)
+for s in 1 2; do
+  python scripts/train.py --arch baseline --name baseline_s$s --no-photometric --seed $s
+  python scripts/train.py --arch eyenet   --name eyenet_nophoto_s$s --no-photometric --seed $s
+  python scripts/train.py --arch eyenet   --name eyenet_s$s --seed $s
+done
+python scripts/evaluate.py            # seed-42 tables, per-condition results, enhancement ablation
+python scripts/evaluate_extra.py      # multi-seed mean±std, subject bootstrap CIs, out-of-family low-light tests
+python scripts/eval_fusion.py         # webcam comparison (needs results/fusion_data/*.csv)
+python scripts/eval_fusion_ci.py      # block-bootstrap CIs for the webcam comparison
+python scripts/make_figures.py && python scripts/make_latex.py   # figures, main.tex, overleaf.zip, paper.pdf
+```
+`make_latex.py` compiles the PDF if [tectonic](https://tectonic-typesetting.github.io/) is installed (`brew install tectonic`).

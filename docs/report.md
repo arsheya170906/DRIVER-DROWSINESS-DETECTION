@@ -1,3 +1,6 @@
+> **Note.** The submission-ready paper (multi-seed results, confidence intervals, out-of-family low-light tests) is `docs/paper.pdf`; where this
+> project report and the paper differ, the paper is authoritative.
+
 # Driver Drowsiness Detection Using a CNN, Eye/Mouth Aspect Ratios and Personalised Thresholds
 
 *Final-year project report. All numbers below are produced by the scripts in this repository
@@ -228,7 +231,7 @@ real-camera behaviour is unverified until the user runs it.
 
 ## 9. Testing
 
-23 pytest tests cover EAR/MAR geometry, the monitor state machine (blinks vs micro-sleeps, frame-rate
+29 pytest tests cover EAR/MAR geometry, the monitor state machine (blinks vs micro-sleeps, frame-rate
 independence, yawns, no-face), calibration, fusion, filename parsing, subject-disjoint splits, model shapes,
 augmentation and low-light utilities, and the engine on a faceless frame.
 
